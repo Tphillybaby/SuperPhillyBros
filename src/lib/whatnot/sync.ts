@@ -5,6 +5,7 @@ import {
   ChannelError,
   SellerApi,
   matchesPrice,
+  listingBody,
   message,
   type Change,
   type RemoteOrder,
@@ -114,6 +115,23 @@ export class WhatnotSync {
       );
   }
 
+  async unlink(id: string) {
+    await this.account();
+    // Only a verified empty remote or an unstarted draft may be disconnected.
+    // Never strand an in-flight checkout or an uncertain marketplace write.
+    const [row] = await this
+      .db(sql`delete from public.whatnot_links w using public.products p
+      where w.product_id=p.id and p.id=${id} and not w.creating and w.lease is null
+        and w.pending is null and w.deficit=0 and w.last_qty=0
+        and (w.remote_id is null or (not p.active and w.problem is null))
+        and not exists(select 1 from public.order_items i join public.orders o on i.order_id=o.id where i.product_id=p.id and o.status='pending')
+      returning w.product_id`);
+    if (!row)
+      throw new ChannelError(
+        "Wait for open checkouts and sync to finish. Archive the listing and verify zero Whatnot stock before unlinking.",
+      );
+  }
+
   // Never retry an ambiguous create. Recover the original by external_id instead.
   private async draft(p: Product, l: LinkRow, lease: string) {
     if (l.remote_id) return l.remote_id;
@@ -121,10 +139,11 @@ export class WhatnotSync {
       throw new ChannelError(
         "Waiting for a published product with available stock.",
       );
+    listingBody(p, l.profile); // Validate before persisting an ambiguous-create marker.
     const matches = (await this.api.products()).filter(
       (item) => item.external_id === "spb:" + p.id,
     );
-    if (matches.length === 1) return matches[0].id;
+    if (matches.length === 1 && l.creating) return matches[0].id;
     if (matches.length || l.creating)
       throw new ChannelError(
         "Can’t confirm a unique draft. Check Whatnot for a previous creation before retrying.",

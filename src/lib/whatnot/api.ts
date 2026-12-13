@@ -26,11 +26,6 @@ const link = z
   .url()
   .refine((s) => s.startsWith("https://"))
   .nullish();
-const product = z.object({
-  id: numericId,
-  title: z.string(),
-  external_id: z.string().nullish(),
-});
 const variant = z.object({
   id: variantId,
   product_id: numericId,
@@ -42,6 +37,12 @@ const profile = z.object({
   name: z.string().nullish(),
   active: z.boolean().nullish(),
   weight: z.object({ value: z.number(), unit: z.string() }).nullish(),
+});
+const product = z.object({
+  id: numericId,
+  title: z.string(),
+  external_id: z.string().nullish(),
+  dimension_profile: profile.nullish().catch(null),
 });
 const show = z.object({
   id: z.uuid(),
@@ -92,6 +93,24 @@ export type Change = {
   delta: number;
   archive: boolean;
 };
+
+// The profiles endpoint only returns seller-owned presets. Listings can also
+// reference Whatnot's built-in profiles, which are valid for reuse by ID.
+export function shippingProfiles(
+  profiles: Profile[],
+  products: RemoteProduct[],
+) {
+  const unique = new Map<string, Profile>();
+  for (const item of [
+    ...products.map((p) => p.dimension_profile),
+    ...profiles,
+  ]) {
+    if (item && item.active !== false) unique.set(item.id, item);
+  }
+  return [...unique.values()].sort((a, b) =>
+    (a.name ?? "").localeCompare(b.name ?? "", undefined, { numeric: true }),
+  );
+}
 
 export function listingBody(p: Product, profileId: string) {
   const description = [p.condition, p.description].join("\n\n");
@@ -201,8 +220,14 @@ export class SellerApi {
   }
   private async all<T>(path: string, item: z.ZodType<T>) {
     const rows: T[] = [];
+    const cursors = new Set<string>();
     let cursor: string | null | undefined;
     do {
+      if (cursor && (cursors.has(cursor) || cursors.size >= 50))
+        throw new ChannelError(
+          "Whatnot returned an incomplete list. Check Seller Hub.",
+        );
+      if (cursor) cursors.add(cursor);
       const page = await this.page(path, item, cursor);
       rows.push(...page.data);
       cursor = page.next_cursor;

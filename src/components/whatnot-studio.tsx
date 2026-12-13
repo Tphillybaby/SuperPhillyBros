@@ -255,6 +255,25 @@ export function WhatnotStudio({
                       {l?.problem && (
                         <p className="notice error">{l.problem}</p>
                       )}
+                      {l &&
+                        (!l.remote_id ||
+                          (!p.active && l.last_qty === 0 && !l.problem)) && (
+                          <button
+                            className="wn-text"
+                            onClick={() =>
+                              run(
+                                { kind: "unlink", product: p.id },
+                                "Stop Whatnot sync for " +
+                                  p.name +
+                                  "? This leaves any Whatnot product in place.",
+                              )
+                            }
+                          >
+                            {l.remote_id
+                              ? "Unlink archived listing"
+                              : "Cancel pending listing"}
+                          </button>
+                        )}
                       {!l && <ListingTools product={p} data={data} run={run} />}
                     </div>
                   );
@@ -432,9 +451,8 @@ export function WhatnotStudio({
         </fieldset>
       )}
       <footer>
-        Checks every minute while this tab is visible, on storefront visits,
-        about every 15 minutes in the background and daily. Stock changes can
-        take time to appear.
+        Checks every minute while this tab is visible and about every 15 minutes
+        in the background. Storefront visits also trigger stock checks.
       </footer>
     </section>
   );
@@ -457,7 +475,14 @@ function Profiles({
       {data.profiles.map((s) => (
         <option key={s.id} value={s.id}>
           {s.name || "Profile #" + s.id}
-          {s.weight ? " · " + s.weight.value + " " + s.weight.unit : ""}
+          {s.weight
+            ? " · " +
+              s.weight.value +
+              " " +
+              ({ ounce: "oz", pound: "lb", gram: "g", kilogram: "kg" }[
+                s.weight.unit
+              ] ?? s.weight.unit)
+            : ""}
         </option>
       ))}
       {selected && !data.profiles.some((s) => s.id === selected) && (

@@ -293,7 +293,35 @@ values(${key},${key},'Hot Wheels','Diecast',6485,10,'New','Mint card','https://s
       /different Whatnot/,
     );
     assert.equal(writes.length, count);
+    seller = "34";
   });
+  await t.test(
+    "release an archived link only after zero stock is verified",
+    async () => {
+      await assert.rejects(channel.unlink(id));
+      await db(sql`update public.products set active=false where id=${id}`);
+      await assert.rejects(channel.unlink(id));
+      await channel.sync(id);
+      assert.equal(stock, 0);
+      await channel.unlink(id);
+      assert.equal(
+        (await db(sql`select * from public.whatnot_links`)).length,
+        0,
+      );
+      assert.equal(await local(), 3);
+      await db(
+        sql`update public.products set stock=0,price_cents=5999 where id=${other}`,
+      );
+      await channel.link(other, "12");
+      stock = 4;
+      await channel.sync(other);
+      assert.equal(
+        (await db(sql`select stock from public.products where id=${other}`))[0]
+          .stock,
+        4,
+      );
+    },
+  );
 });
 
 test("only the trusted scheduler can trigger a background sync", async () => {
@@ -326,4 +354,25 @@ test("only the trusted scheduler can trigger a background sync", async () => {
     { workflow_ref: "different" },
   ])
     assert.equal(await trustedSchedule(await sign(claim), keys), false);
+});
+
+test("combine active seller and Whatnot profiles without duplicates", async () => {
+  const { shippingProfiles } = await import("../src/lib/whatnot/api");
+  const presets = shippingProfiles(
+    [{ id: "2", name: "Custom" }],
+    [
+      { id: "10", title: "One", dimension_profile: { id: "1", name: "4 oz" } },
+      { id: "11", title: "Two", dimension_profile: { id: "1", name: "4 oz" } },
+      {
+        id: "12",
+        title: "Three",
+        dimension_profile: { id: "3", name: "8 oz", active: false },
+      },
+      { id: "13", title: "Four", dimension_profile: { id: "2", name: "Old" } },
+    ],
+  );
+  assert.deepEqual(
+    presets.map((p) => p.name),
+    ["4 oz", "Custom"],
+  );
 });

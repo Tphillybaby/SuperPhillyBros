@@ -4,7 +4,12 @@ import { revalidatePath } from "next/cache";
 import { requireSeller } from "@/lib/auth/server";
 import { query, sql } from "@/lib/database";
 import { channel } from "@/lib/whatnot/server";
-import { ChannelError, message, numericId } from "@/lib/whatnot/api";
+import {
+  ChannelError,
+  message,
+  numericId,
+  shippingProfiles,
+} from "@/lib/whatnot/api";
 import {
   dispatch,
   dispatchInput,
@@ -28,6 +33,7 @@ const command = z.discriminatedUnion("kind", [
     product: z.uuid(),
     remote: numericId,
   }),
+  z.strictObject({ kind: z.literal("unlink"), product: z.uuid() }),
   z.strictObject({ kind: z.literal("sync"), product: z.uuid() }),
   z.strictObject({ kind: z.literal("refresh") }),
   z.strictObject({ kind: z.literal("older") }),
@@ -79,6 +85,10 @@ export async function runWhatnot(input: Command) {
       case "link":
         await seller.link(action.product, action.remote);
         result = "Linked. Website prices and shared quantities will now sync.";
+        break;
+      case "unlink":
+        await seller.unlink(action.product);
+        result = "Sync stopped. Both stores keep their own products.";
         break;
       case "sync":
         await seller.sync(action.product);
@@ -183,9 +193,11 @@ export async function whatnotDashboard() {
         ordersAt: prefs.orders_at,
         links,
         orders,
-        profiles: profiles.filter((p) => p.active !== false),
+        profiles: shippingProfiles(profiles, remote),
         shows: shows.filter((s) => s.status === "scheduled"),
-        remote: remote.filter((p) => !links.some((l) => l.remote_id === p.id)),
+        remote: remote
+          .filter((p) => !links.some((l) => l.remote_id === p.id))
+          .map(({ id, title }) => ({ id, title })),
         warnings: [...new Set(warnings)],
       },
     };
