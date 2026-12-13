@@ -35,6 +35,12 @@ test("single and bulk deletes protect order history and stale inventory", async 
         "utf8",
       ),
     );
+    await pg.exec(
+      readFileSync(
+        new URL("../drizzle/0001_whatnot.sql", import.meta.url),
+        "utf8",
+      ),
+    );
     const inventory = async (id: string) => {
       const { rows } = await db.execute<{
         id: string;

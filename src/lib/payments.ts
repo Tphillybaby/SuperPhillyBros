@@ -1,4 +1,5 @@
 import "server-only";
+import { pushChanges } from "./whatnot/server";
 import Stripe from "stripe";
 import { query, sql } from "./database";
 export function stripeClient() {
@@ -24,5 +25,6 @@ export async function reconcileSession(session: Stripe.Checkout.Session) {
     );
   } else if (session.status === "expired") {
     await query(sql`select public.release_order(${orderId}::uuid)`);
+    pushChanges(undefined,orderId);
   }
 }

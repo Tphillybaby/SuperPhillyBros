@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Store,
   Plus,
   Package,
   ShoppingBag,
@@ -21,6 +22,7 @@ import { authClient } from "@/lib/auth/client";
 import { upload as uploadBlob } from "@vercel/blob/client";
 import { archiveProduct, saveProduct, shipOrder } from "@/app/admin/actions";
 import { Modal } from "./store";
+import { WhatnotStudio } from "./whatnot-studio";
 import { WhatnotSettings } from "./whatnot-settings";
 import { ProductTable, type InventoryProduct } from "./product-table";
 import { ShippingSettings } from "./shipping-settings";
@@ -227,6 +229,9 @@ export function AdminStudio({
 }) {
   const router = useRouter();
   const [tab, setTab] = useState("products");
+  const [whatnotView, setWhatnotView] = useState<"Listings" | "Orders">(
+    "Listings",
+  );
   const [editor, setEditor] = useState<typeof empty | null>(null);
   const [selected, setSelected] = useState<Order | null>(null);
   const [error, setError] = useState("");
@@ -293,6 +298,17 @@ export function AdminStudio({
         >
           <ShoppingBag size={19} /> Orders <span>{orders.length}</span>
         </button>
+        {!demo && (
+          <button
+            className={tab === "whatnot" ? "active" : ""}
+            onClick={() => {
+              setWhatnotView("Listings");
+              setTab("whatnot");
+            }}
+          >
+            <Store size={19} /> Whatnot
+          </button>
+        )}
         <button
           className={tab === "setup" ? "active" : ""}
           onClick={() => setTab("setup")}
@@ -320,7 +336,9 @@ export function AdminStudio({
                 ? "Your collection, in order."
                 : tab === "orders"
                   ? "Make someone’s mail day."
-                  : "Ready for your first sale."}
+                  : tab === "whatnot"
+                    ? "Whatnot"
+                    : "Ready for your first sale."}
             </h1>
           </div>
           <button
@@ -347,34 +365,42 @@ export function AdminStudio({
             {notice}
           </p>
         )}
-        <div className="stats-grid">
-          <div>
-            <span>
-              <DollarSign size={16} /> Sales
-            </span>
-            <strong>
-              {money(paid.reduce((n, o) => n + (o.total_cents || 0), 0))}
-            </strong>
-            <small>From {paid.length} paid orders in this view</small>
+        {tab !== "whatnot" && (
+          <div className="stats-grid">
+            <div>
+              <span>
+                <DollarSign size={16} /> Sales
+              </span>
+              <strong>
+                {money(paid.reduce((n, o) => n + (o.total_cents || 0), 0))}
+              </strong>
+              <small>From {paid.length} paid orders in this view</small>
+            </div>
+            <div>
+              <span>
+                <Truck size={16} /> Ready to ship
+              </span>
+              <strong>{pending.length}</strong>
+              <small>Paid and waiting for a tracking number</small>
+            </div>
+            <div>
+              <span>
+                <Package size={16} /> Low stock
+              </span>
+              <strong>
+                {products.filter((p) => p.active && p.stock <= 2).length}
+              </strong>
+              <small>Live products with 2 or fewer available</small>
+            </div>
           </div>
-          <div>
-            <span>
-              <Truck size={16} /> Ready to ship
-            </span>
-            <strong>{pending.length}</strong>
-            <small>Paid and waiting for a tracking number</small>
-          </div>
-          <div>
-            <span>
-              <Package size={16} /> Low stock
-            </span>
-            <strong>
-              {products.filter((p) => p.active && p.stock <= 2).length}
-            </strong>
-            <small>Live products with 2 or fewer available</small>
-          </div>
-        </div>
-        {tab === "products" ? (
+        )}
+        {tab === "whatnot" && !demo ? (
+          <WhatnotStudio
+            initial={whatnotView}
+            products={products}
+            edit={setEditor}
+          />
+        ) : tab === "products" ? (
           <section className="studio-panel">
             <div className="panel-title">
               <h2>Products</h2>
@@ -403,7 +429,18 @@ export function AdminStudio({
           <section className="studio-panel">
             <div className="panel-title">
               <h2>Orders</h2>
-              <span className="small muted">Latest 200 orders</span>
+              <span className="small muted">Latest 200 website orders</span>
+              {!demo && (
+                <button
+                  className="button secondary"
+                  onClick={() => {
+                    setWhatnotView("Orders");
+                    setTab("whatnot");
+                  }}
+                >
+                  Whatnot orders
+                </button>
+              )}
             </div>
             {orders.length ? (
               <div className="table-scroll">
@@ -463,7 +500,12 @@ export function AdminStudio({
           <section className="studio-panel setup-panel">
             <h2>Store setup</h2>
             {!demo && <WhatnotSettings />}
-            <p className="notice">Tracking emails: {emailReady ? "Connected. Saving shipment tracking emails the customer automatically." : "Not connected. Shipment tracking saves, but customer emails require an email service."}</p>
+            <p className="notice">
+              Tracking emails:{" "}
+              {emailReady
+                ? "Connected. Saving shipment tracking emails the customer automatically."
+                : "Not connected. Shipment tracking saves, but customer emails require an email service."}
+            </p>
             <ShippingSettings initialCents={shippingCents} demo={demo} />
             {[
               {
@@ -619,7 +661,11 @@ export function AdminStudio({
                   />
                 </label>
                 <button className="button primary full" disabled={busy}>
-                  {busy ? "Saving…" : (emailReady ? "Save tracking, mark shipped & email customer" : "Save tracking & mark shipped")}
+                  {busy
+                    ? "Saving…"
+                    : emailReady
+                      ? "Save tracking, mark shipped & email customer"
+                      : "Save tracking & mark shipped"}
                 </button>
               </form>
             )}
@@ -649,7 +695,9 @@ function ProductEditor({
   const [price, setPrice] = useState(
     initial.price_cents ? (initial.price_cents / 100).toFixed(2) : "",
   );
-  const [shippingPrice, setShippingPrice] = useState(initial.details["Shipping (USD)"] ?? "");
+  const [shippingPrice, setShippingPrice] = useState(
+    initial.details["Shipping (USD)"] ?? "",
+  );
   const [detailText, setDetailText] = useState(
     Object.entries(initial.details)
       .map(([k, v]) => `${k}: ${v}`)
@@ -706,7 +754,8 @@ function ProductEditor({
         if (at < 1) throw new Error("Write each detail as Label: Value.");
         details[line.slice(0, at).trim()] = line.slice(at + 1).trim();
       }
-      if (shippingPrice.trim()) details["Shipping (USD)"] = shippingPrice.trim();
+      if (shippingPrice.trim())
+        details["Shipping (USD)"] = shippingPrice.trim();
       else delete details["Shipping (USD)"];
       const { id, ...fields } = product;
       delete (fields as Record<string, unknown>).created_at;
@@ -786,8 +835,19 @@ function ProductEditor({
         </label>
         <label>
           Shipping price (USD)
-          <input type="number" min="0" max="1000" step="0.01" value={shippingPrice} onChange={e => setShippingPrice(e.target.value)} placeholder="Use store shipping rate" />
-          <small>Blank uses the store rate. Enter 0 for free shipping. Combined orders use the highest listing rate, charged once per order.</small>
+          <input
+            type="number"
+            min="0"
+            max="1000"
+            step="0.01"
+            value={shippingPrice}
+            onChange={(e) => setShippingPrice(e.target.value)}
+            placeholder="Use store shipping rate"
+          />
+          <small>
+            Blank uses the store rate. Enter 0 for free shipping. Combined
+            orders use the highest listing rate, charged once per order.
+          </small>
         </label>
         <label>
           Available quantity

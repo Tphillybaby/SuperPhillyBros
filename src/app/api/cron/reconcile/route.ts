@@ -1,3 +1,4 @@
+import { pushChanges } from "@/lib/whatnot/server";
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { reconcileSession, stripeClient } from "@/lib/payments";
@@ -55,6 +56,7 @@ export async function GET(request: Request) {
           await reconcileSession(session);
         } else {
           await query(sql`select public.release_order(${order.id}::uuid)`);
+          pushChanges(undefined,order.id);
         }
       }
       processed++;

@@ -1,0 +1,159 @@
+.wn {
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.wn h2 {
+  margin: 0;
+  font-size: 21px;
+}
+.wn .wn-meta,
+.wn p,
+.wn small,
+.wn footer {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 5px 0;
+}
+.wn footer {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 18px;
+  font-size: 12px;
+}
+.wn .notice {
+  margin: 14px 0;
+}
+.wn .notice.error {
+  color: #912719;
+}
+.wn .notice.success {
+  color: #175f3b;
+}
+.wn fieldset {
+  border: none;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+}
+.wn .wn-header,
+.wn .wn-row,
+.wn nav,
+.wn nav button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.wn .wn-header {
+  justify-content: space-between;
+}
+.wn .wn-header strong {
+  font-size: 19px;
+}
+.wn .wn-row {
+  margin: 12px 0;
+}
+.wn .wn-main {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.wn nav {
+  border-bottom: 1px solid var(--line);
+  margin: 22px 0;
+  gap: 8px;
+}
+.wn nav button,
+.wn .wn-text {
+  background: none;
+  border: 0;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 12px;
+  gap: 7px;
+}
+.wn nav button {
+  border-bottom: 3px solid transparent;
+}
+.wn nav button[aria-pressed="true"] {
+  border-color: var(--red);
+  color: var(--ink);
+  background: var(--paper);
+}
+.wn .wn-text {
+  color: var(--blue);
+  padding: 4px;
+}
+.wn .wn-text:hover {
+  text-decoration: underline;
+}
+.wn .wn-item {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.wn .wn-thumb {
+  width: 58px;
+  height: 62px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.wn label {
+  display: grid;
+  gap: 6px;
+  font-weight: 650;
+  flex: 1 1 210px;
+  min-width: 0;
+}
+.wn form .wn-row,
+.wn form.wn-row {
+  align-items: end;
+  margin: 18px 0;
+}
+.wn input,
+.wn select {
+  font-size: 14px;
+  font-weight: 400;
+  border: 1px solid #abb3bc;
+  min-width: 0;
+  max-width: 100%;
+  background: white;
+  color: var(--ink);
+  border-radius: 5px;
+  padding: 11px;
+}
+.wn .button {
+  font-size: 13px;
+  padding: 10px 14px;
+  gap: 7px;
+}
+.wn .wn-options {
+  margin: 8px 0 10px 72px;
+}
+.wn summary {
+  cursor: pointer;
+  color: var(--blue);
+  margin-top: 18px;
+}
+@media (max-width: 650px) {
+  .wn .wn-options {
+    margin-left: 0;
+  }
+  .wn nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .wn .wn-main {
+    flex-basis: 150px;
+  }
+  .wn .wn-row {
+    gap: 10px;
+  }
+  .wn .wn-item .wn-thumb {
+    width: 44px;
+    height: 50px;
+  }
+  .wn .button {
+    font-size: 12px;
+  }
+}

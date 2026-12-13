@@ -67,3 +67,16 @@ The tests execute the actual PostgreSQL migration in PGlite: access restrictions
 ## Customer tracking emails
 
 Set `RESEND_API_KEY` as a sensitive production environment variable and `SHIPPING_EMAIL_FROM` to a sender on a verified domain, then redeploy. Saving tracking on a paid/shipped order sends a plain-text notification to the email stored by Stripe at checkout. The seller sees whether the provider accepted the message, it was already sent, the service is missing, or sending failed. Re-saving retries failures. A private shipment-email receipt ledger prevents duplicate emails for the same order, recipient, carrier and tracking number; the provider idempotency key also protects immediate retries after a failed database commit. Corrected tracking produces a new notice. No historical orders are emailed automatically during deployment.
+
+## Whatnot in Seller Studio
+
+Apply the Drizzle migrations before deploying. Set the server-only production secret `WHATNOT_API_KEY` to the seller personal access token. The integration uses the [Whatnot Seller API v2](https://developers.whatnot.com/getting-started/introduction). It needs inventory, merchandising and shipment read/write permissions, plus read orders and read shows. The first connection binds to one USD seller ID.
+
+- **Listings** publishes an individual item as Buy It Now, or links an existing single-variant Buy It Now item with matching price and stock. The app stores the Whatnot IDs and a shared quantity. Website prices control linked listings. Both channels contribute stock changes. Archiving sends zero available units and linked listings are protected from permanent deletion.
+- **Auto-list** is off initially. Choose an active packed shipping profile per category to publish newly active Diecast Cars or Pokémon Cards. Listings created before activation are excluded. Publishing uses the website title, condition, description, price and public photo. Check Seller Hub for missing images or listing requirements if publication stalls. Retry sync after correcting a draft. Ambiguous create requests are reconciled by external ID.
+- **Orders** imports the latest 50 order summaries and supports older pages up to 500 visible records. Item details, label links and tracking are retrieved on demand. No buyer addresses are stored by the import. Label requests and sending your own tracking require a seller action. Use Seller Hub to resolve bundled orders, rejected labels and uncertain shipment requests.
+- **Shows** adds a linked product to a scheduled show without replacing other show assignments.
+
+Website reservations reconcile linked items before Stripe Checkout opens. Expired holds and product edits trigger background updates. Shared quantities are reconciled with idempotent adjustments. Imported orders never deduct stock a second time. Sync processes up to 20 links per pass, oldest check first. Review per-item errors in Seller Studio.
+
+The Whatnot view checks every minute while visible. Storefront traffic can trigger a check once per minute. GitHub Actions schedules a check every 15 minutes using a short-lived identity bound to this repo, workflow and main branch. No Whatnot key is copied to GitHub. Scheduled jobs can be delayed. A Vercel cron authenticated by `CRON_SECRET` runs a daily fallback at 08:00 UTC. Use **Sync now** to check on demand.

@@ -1,4 +1,13 @@
 {
   "framework": "nextjs",
-  "crons": [{ "path": "/api/cron/reconcile", "schedule": "0 7 * * *" }]
+  "crons": [
+    {
+      "path": "/api/cron/reconcile",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/whatnot",
+      "schedule": "0 8 * * *"
+    }
+  ]
 }

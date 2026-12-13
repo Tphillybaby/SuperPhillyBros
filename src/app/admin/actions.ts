@@ -1,4 +1,5 @@
 "use server";
+import { pushChanges } from "@/lib/whatnot/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSeller } from "@/lib/auth/server";
@@ -34,6 +35,7 @@ export async function saveProduct(input: unknown) {
     revalidatePath("/");
     revalidatePath("/admin");
     revalidatePath("/products", "layout");
+    pushChanges(result.id);
     return result;
   } catch {
     throw new Error(
@@ -45,6 +47,7 @@ export async function archiveProduct(id: string) {
   await requireSeller();
   z.uuid().parse(id);
   await query(sql`update public.products set active=false where id=${id}`);
+  pushChanges(id);
   revalidatePath("/");
   revalidatePath("/admin");
   revalidatePath("/products", "layout");

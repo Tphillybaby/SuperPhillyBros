@@ -6,7 +6,7 @@ import { z } from "zod";
 export const inventoryStatement = sql`
   select p.*, case when not exists (
     select 1 from public.order_items i where i.product_id = p.id
-  ) then to_char(p.updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+  ) and not exists (select 1 from public.whatnot_links w where w.product_id=p.id) then to_char(p.updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
   end as delete_version
   from public.products p order by p.created_at desc limit 500
 `;
@@ -30,6 +30,7 @@ export function deleteProductsStatement(input: unknown) {
       and not exists (
         select 1 from public.order_items i where i.product_id = p.id
       )
+      and not exists (select 1 from public.whatnot_links w where w.product_id=p.id)
     returning p.id
   `;
 }

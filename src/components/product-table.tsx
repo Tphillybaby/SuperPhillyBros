@@ -60,7 +60,7 @@ export function ProductTable({
       const skipped = targets.length - deleted.length;
       if (skipped) {
         setError(
-          `Skipped ${skipped}. These listings changed, were removed, or are now linked to an order. Review the updated list.`,
+          `Skipped ${skipped}. These listings changed, were removed, or are now linked to an order or Whatnot. Review the updated list.`,
         );
       }
     } catch {
@@ -149,7 +149,7 @@ export function ProductTable({
                       {protectedByOrder ? (
                         <LockKeyhole
                           size={16}
-                          aria-label="Protected by order history"
+                          aria-label="Protected by order history or Whatnot"
                         />
                       ) : (
                         <input
@@ -177,7 +177,9 @@ export function ProductTable({
                           {p.category} · {p.condition}
                         </small>
                         {protectedByOrder && (
-                          <small>Linked to an order. Archive to hide it.</small>
+                          <small>
+                            Order or Whatnot link. Archive to hide it.
+                          </small>
                         )}
                       </div>
                     </div>

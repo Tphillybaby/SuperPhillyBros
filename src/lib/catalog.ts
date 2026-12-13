@@ -1,4 +1,5 @@
 import "server-only";
+import { refreshOnVisit } from "./whatnot/server";
 import { demoProducts } from "./demo";
 import type { Product } from "./types";
 import { databaseConfigured, query, sql } from "./database";
@@ -7,6 +8,7 @@ export async function getCatalog(): Promise<{
   demo: boolean;
 }> {
   if (!databaseConfigured()) return { products: demoProducts, demo: true };
+  refreshOnVisit();
   const products = await query<Product>(
     sql`select * from public.products where active = true order by created_at desc limit 500`,
   );

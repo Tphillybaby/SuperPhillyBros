@@ -1,3 +1,4 @@
+import { holdLinkedStock } from "@/lib/whatnot/server";
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { checkoutSchema } from "@/lib/validation";
@@ -99,8 +100,21 @@ export async function POST(request: Request) {
         { status: 409 },
       );
     }
-    const rates = await query<{ rate: string | null }>(sql`select p.details->>'Shipping (USD)' as rate from public.order_items i join public.products p on p.id=i.product_id where i.order_id=${order.id}`);
-    const shipping = combinedShipping(rates.map(r => r.rate ?? undefined), await getShippingCents());
+    if (!(await holdLinkedStock(order.id)))
+      return NextResponse.json(
+        {
+          error:
+            "We couldn’t confirm shared stock. Refresh your bag and try again shortly.",
+        },
+        { status: 409 },
+      );
+    const rates = await query<{ rate: string | null }>(
+      sql`select p.details->>'Shipping (USD)' as rate from public.order_items i join public.products p on p.id=i.product_id where i.order_id=${order.id}`,
+    );
+    const shipping = combinedShipping(
+      rates.map((r) => r.rate ?? undefined),
+      await getShippingCents(),
+    );
     if (!Number.isSafeInteger(shipping) || shipping < 0 || shipping > 100000)
       throw new Error("Invalid shipping configuration.");
     const session = await stripe.checkout.sessions.create(
