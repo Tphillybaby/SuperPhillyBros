@@ -21,6 +21,7 @@ import { authClient } from "@/lib/auth/client";
 import { upload as uploadBlob } from "@vercel/blob/client";
 import { archiveProduct, saveProduct, shipOrder } from "@/app/admin/actions";
 import { Modal } from "./store";
+import { WhatnotSettings } from "./whatnot-settings";
 import { ProductTable, type InventoryProduct } from "./product-table";
 import { ShippingSettings } from "./shipping-settings";
 export type Order = {
@@ -461,6 +462,7 @@ export function AdminStudio({
         ) : (
           <section className="studio-panel setup-panel">
             <h2>Store setup</h2>
+            {!demo && <WhatnotSettings />}
             <p className="notice">Tracking emails: {emailReady ? "Connected. Saving shipment tracking emails the customer automatically." : "Not connected. Shipment tracking saves, but customer emails require an email service."}</p>
             <ShippingSettings initialCents={shippingCents} demo={demo} />
             {[

@@ -5,6 +5,7 @@ import { requireSeller } from "@/lib/auth/server";
 import { deleteProductsStatement } from "@/lib/product-deletion";
 import { query, sql } from "@/lib/database";
 import { productSchema } from "@/lib/validation";
+import { checkWhatnotInventory } from "@/lib/whatnot";
 import { sendTrackingEmail } from "@/lib/tracking-email";
 import { setShippingRate } from "@/lib/shipping";
 
@@ -13,6 +14,11 @@ export async function saveShippingRate(value: unknown) {
   const cents = await setShippingRate(value);
   revalidatePath("/admin");
   return cents;
+}
+
+export async function testWhatnotConnection() {
+  await requireSeller();
+  return checkWhatnotInventory(process.env.WHATNOT_API_KEY);
 }
 
 export async function saveProduct(input: unknown) {
