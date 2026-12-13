@@ -48,7 +48,7 @@ export type Order = {
   };
   order_items: { name: string; quantity: number; unit_price_cents: number }[];
 };
-const empty: Omit<Product, "created_at"> = {
+const empty: Omit<InventoryProduct, "created_at" | "delete_version"> = {
   id: "",
   slug: "",
   name: "",
@@ -61,6 +61,7 @@ const empty: Omit<Product, "created_at"> = {
   image_url: "",
   active: false,
   featured: false,
+  skip_whatnot: false,
   details: {},
 };
 
@@ -757,12 +758,13 @@ function ProductEditor({
       if (shippingPrice.trim())
         details["Shipping (USD)"] = shippingPrice.trim();
       else delete details["Shipping (USD)"];
-      const { id, ...fields } = product;
+      const { id, whatnot_linked, ...fields } = product;
       delete (fields as Record<string, unknown>).created_at;
       delete (fields as Record<string, unknown>).updated_at;
       await saveProduct({
         ...(id ? { expected_stock: initial.stock } : {}),
         ...fields,
+        skip_whatnot: whatnot_linked ? undefined : !!product.skip_whatnot,
         ...(id ? { id } : {}),
         price_cents: Math.round(Number(price) * 100),
         details,
@@ -948,6 +950,29 @@ function ProductEditor({
           />{" "}
           Publish in the store
         </label>
+        {product.whatnot_linked ? (
+          <span className="wide small muted">
+            This product is linked to Whatnot. Price and stock changes will
+            sync.
+          </span>
+        ) : (
+          <div className="wide">
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                name="skip_whatnot"
+                checked={!!product.skip_whatnot}
+                onChange={(e) => change("skip_whatnot", e.target.checked)}
+                aria-describedby="website-only-help"
+              />
+              Website only
+            </label>
+            <small id="website-only-help" className="muted">
+              Skip automatic listing on Whatnot for this product. You can still
+              list it manually later.
+            </small>
+          </div>
+        )}
       </div>
       <p className="small muted">
         Available quantity excludes units already reserved in checkout. Use your

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { requireSeller } from "@/lib/auth/server";
 import { deleteProductsStatement } from "@/lib/product-deletion";
 import { query, sql } from "@/lib/database";
-import { productSchema } from "@/lib/validation";
+import { saveProductStatement } from "@/lib/product-save";
 import { checkWhatnotInventory } from "@/lib/whatnot";
 import { sendTrackingEmail } from "@/lib/tracking-email";
 import { setShippingRate } from "@/lib/shipping";
@@ -24,13 +24,9 @@ export async function testWhatnotConnection() {
 
 export async function saveProduct(input: unknown) {
   await requireSeller();
-  const p = productSchema.parse(input);
+  const statement = saveProductStatement(input);
   try {
-    const [result] = await query<{ id: string }>(
-      p.id
-        ? sql`update public.products set slug=${p.slug}, name=${p.name}, category=${p.category}, brand=${p.brand}, price_cents=${p.price_cents}, stock=${p.stock}, condition=${p.condition}, description=${p.description}, image_url=${p.image_url}, featured=${p.featured}, active=${p.active}, details=${JSON.stringify(p.details)}::jsonb where id=${p.id} and stock=${p.expected_stock} returning id`
-        : sql`insert into public.products (slug,name,category,brand,price_cents,stock,condition,description,image_url,featured,active,details) values (${p.slug},${p.name},${p.category},${p.brand},${p.price_cents},${p.stock},${p.condition},${p.description},${p.image_url},${p.featured},${p.active},${JSON.stringify(p.details)}::jsonb) returning id`,
-    );
+    const [result] = await query<{ id: string }>(statement);
     if (!result) throw new Error("Product missing");
     revalidatePath("/");
     revalidatePath("/admin");

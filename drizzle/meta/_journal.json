@@ -15,6 +15,13 @@
       "when": 1797148800000,
       "tag": "0001_whatnot",
       "breakpoints": false
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797156000000,
+      "tag": "0002_website_only",
+      "breakpoints": false
     }
   ]
 }

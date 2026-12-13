@@ -48,7 +48,7 @@ export function WhatnotStudio({
   initial = "Listings",
 }: {
   products: InventoryProduct[];
-  edit: (p: Product) => void;
+  edit: (p: InventoryProduct) => void;
   initial?: View;
 }) {
   const router = useRouter();
@@ -307,6 +307,7 @@ export function WhatnotStudio({
                 Choose a shipping profile for each category you want to sell on
                 Whatnot. New products and published drafts will appear as Buy It
                 Now listings with your photo, description, price and stock.
+                Check “Website only” on a product to skip automatic listing.
                 Existing listings stay as they are.
               </p>
               <p>

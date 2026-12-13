@@ -37,6 +37,7 @@ export const productSchema = z
       .url()
       .refine((s) => s.startsWith("https://"), "Use an HTTPS image URL."),
     featured: z.boolean(),
+    skip_whatnot: z.boolean().optional(),
     active: z.boolean(),
     details: z
       .record(z.string().max(60), z.string().max(250))

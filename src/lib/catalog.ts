@@ -10,7 +10,9 @@ export async function getCatalog(): Promise<{
   if (!databaseConfigured()) return { products: demoProducts, demo: true };
   refreshOnVisit();
   const products = await query<Product>(
-    sql`select * from public.products where active = true order by created_at desc limit 500`,
+    sql`select id,slug,name,category,brand,price_cents,stock,condition,description,
+        image_url,featured,active,created_at,details
+      from public.products where active = true order by created_at desc limit 500`,
   );
   // Empty connected stores show clearly labeled examples until sellers publish inventory.
   return products.length

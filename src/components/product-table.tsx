@@ -10,6 +10,8 @@ import { Modal, ProductImage } from "./store";
 // Preview listings have no order history or database timestamps.
 export type InventoryProduct = Product & {
   delete_version?: string | null;
+  skip_whatnot?: boolean;
+  whatnot_linked?: boolean;
 };
 
 export function ProductTable({
@@ -20,7 +22,7 @@ export function ProductTable({
 }: {
   products: InventoryProduct[];
   demo: boolean;
-  edit: (product: Product) => void;
+  edit: (product: InventoryProduct) => void;
   archive: (product: Product) => void;
 }) {
   const router = useRouter();
@@ -175,6 +177,9 @@ export function ProductTable({
                         <strong>{p.name}</strong>
                         <small>
                           {p.category} · {p.condition}
+                          {p.skip_whatnot &&
+                            !p.whatnot_linked &&
+                            " · Website only"}
                         </small>
                         {protectedByOrder && (
                           <small>
