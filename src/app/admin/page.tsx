@@ -1,4 +1,5 @@
 import { databaseConfigured, query, sql } from "@/lib/database";
+import { inventoryStatement } from "@/lib/product-deletion";
 import { requireSeller } from "@/lib/auth/server";
 import {
   AdminStudio,
@@ -32,9 +33,7 @@ export default async function Admin() {
     return <SellerLogin reason={(error as Error).message} />;
   }
   const [products, orders, shipping] = await Promise.all([
-    query<Product>(
-      sql`select * from public.products order by created_at desc limit 500`,
-    ),
+    query<Product & { delete_version: string | null }>(inventoryStatement),
     query<Order>(
       sql`select o.*, coalesce((select json_agg(i) from public.order_items i where i.order_id = o.id), '[]'::json) as order_items from public.orders o order by o.created_at desc limit 200`,
     ),

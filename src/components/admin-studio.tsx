@@ -7,8 +7,6 @@ import {
   ShoppingBag,
   DollarSign,
   ArrowUpRight,
-  Pencil,
-  Archive,
   Upload,
   LogOut,
   CheckCircle2,
@@ -22,7 +20,8 @@ import { money, type Product } from "@/lib/types";
 import { authClient } from "@/lib/auth/client";
 import { upload as uploadBlob } from "@vercel/blob/client";
 import { archiveProduct, saveProduct, shipOrder } from "@/app/admin/actions";
-import { Modal, ProductImage } from "./store";
+import { Modal } from "./store";
+import { ProductTable, type InventoryProduct } from "./product-table";
 import { ShippingSettings } from "./shipping-settings";
 export type Order = {
   id: string;
@@ -217,7 +216,7 @@ export function AdminStudio({
   shippingCents = 599,
   emailReady = false,
 }: {
-  products: Product[];
+  products: InventoryProduct[];
   orders: Order[];
   demo: boolean;
   email: string;
@@ -232,7 +231,6 @@ export function AdminStudio({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState("");
   const paid = orders.filter((o) => ["paid", "shipped"].includes(o.status));
   const pending = orders.filter((o) => o.status === "paid");
   async function archive(p: Product) {
@@ -386,78 +384,12 @@ export function AdminStudio({
                 <Plus size={17} /> Add product
               </button>
             </div>
-            <input
-              className="studio-search"
-              aria-label="Search inventory"
-              placeholder="Search your inventory…"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+            <ProductTable
+              products={products}
+              demo={demo}
+              edit={setEditor}
+              archive={archive}
             />
-            <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Product</th>
-                    <th>Status</th>
-                    <th>Available</th>
-                    <th>Price</th>
-                    <th>
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {products
-                    .filter((p) =>
-                      p.name.toLowerCase().includes(filter.toLowerCase()),
-                    )
-                    .map((p) => (
-                      <tr key={p.id}>
-                        <td>
-                          <div className="inventory-product">
-                            <ProductImage product={p} />
-                            <div>
-                              <strong>{p.name}</strong>
-                              <small>
-                                {p.category} · {p.condition}
-                              </small>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <span className={`status ${p.active ? "paid" : ""}`}>
-                            {demo ? "Example" : p.active ? "Active" : "Draft"}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={p.stock <= 2 ? "low-stock" : ""}>
-                            {p.stock} in stock
-                          </span>
-                        </td>
-                        <td>{money(p.price_cents)}</td>
-                        <td>
-                          <div className="row-actions">
-                            <button
-                              className="icon-btn"
-                              onClick={() => setEditor(p)}
-                              aria-label={`Edit ${p.name}`}
-                            >
-                              <Pencil size={16} />
-                            </button>
-                            <button
-                              className="icon-btn"
-                              onClick={() => archive(p)}
-                              aria-label={`Archive ${p.name}`}
-                            >
-                              <Archive size={16} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                </tbody>
-              </table>
-            </div>
             {!products.length && (
               <div className="empty-state">
                 <Package size={35} />

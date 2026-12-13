@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireSeller } from "@/lib/auth/server";
+import { deleteProductsStatement } from "@/lib/product-deletion";
 import { query, sql } from "@/lib/database";
 import { productSchema } from "@/lib/validation";
 import { sendTrackingEmail } from "@/lib/tracking-email";
@@ -41,6 +42,14 @@ export async function archiveProduct(id: string) {
   revalidatePath("/");
   revalidatePath("/admin");
   revalidatePath("/products", "layout");
+}
+export async function deleteProducts(input: unknown) {
+  await requireSeller();
+  const deleted = await query<{ id: string }>(deleteProductsStatement(input));
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath("/products", "layout");
+  return deleted.map((p) => p.id);
 }
 export async function shipOrder(input: unknown) {
   await requireSeller();
